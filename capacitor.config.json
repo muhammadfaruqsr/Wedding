@@ -1,9 +1,0 @@
-{
-  "appId": "com.wedding.guestbook",
-  "appName": "Wedding Guestbook",
-  "webDir": "www",
-  "backgroundColor": "#1c120d",
-  "android": {
-    "allowMixedContent": false
-  }
-}
