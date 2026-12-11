@@ -28,7 +28,7 @@
     screenTransitionMs: 300,
     inputLockMs: 200,                  // abaikan ketukan beruntun tepat setelah pindah layar
     maxRecordSeconds: 60,
-    timerTickMs: 200,
+    timerTickMs: 500,
     thanksHoldSeconds: 15,             // jeda di Thank You (setelah video tersimpan) sebelum ke Welcome
     minFreeToStartBytes: 150 * 1024 * 1024, // di bawah ini, sesi baru tidak dimulai
     lowSpaceWarnBytes: 300 * 1024 * 1024,   // di bawah ini, tampilkan peringatan ruang menipis
@@ -175,22 +175,19 @@
 
   async function openCamera() {
     const preferred = {
-      video: {
-        facingMode: { ideal: "user" },
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
-        frameRate: { ideal: 30, max: 30 }, // laju bingkai stabil → video tidak patah-patah
-      },
-      // Suara jernih: peredam derau & pembatal gema bawaan membuat suara "teredam"/pecah
-      // (terutama di ruangan ramai/musik). Gain otomatis tetap menyala agar suara tamu yang pelan terdengar.
-      audio: {
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: true,
-        channelCount: 1,
-        sampleRate: 48000,
-      },
-    };
+  video: {
+    facingMode: { ideal: "user" },
+    width: { ideal: 1280 },
+    height: { ideal: 720 },
+    frameRate: { ideal: 24, max: 24 }
+  },
+  audio: {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+    channelCount: { ideal: 1 }
+  }
+};
 
     try {
       return await navigator.mediaDevices.getUserMedia(preferred);
@@ -660,7 +657,8 @@
     chunks = [];
 
     try {
-      const opts = { videoBitsPerSecond: 5000000, audioBitsPerSecond: 192000 };
+     const opts = {
+  videoBitsPerSecond: 2500000,audioBitsPerSecond: 128000 };
       if (mime) opts.mimeType = mime;
       try {
         recorder = new MediaRecorder(mediaStream, opts);
