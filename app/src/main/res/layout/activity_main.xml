@@ -16,9 +16,15 @@
         android:id="@+id/welcome"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/frame">
+        android:background="@drawable/bg">
+
+        <com.wedding.guestbook.LuxuryView
+            android:id="@+id/welcomeFx"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
 
         <LinearLayout
+            android:id="@+id/welcomeContent"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
@@ -31,24 +37,24 @@
                 android:layout_height="100dp"
                 android:importantForAccessibility="no"
                 android:visibility="gone" />
-            <TextView style="@style/Eyebrow" android:text="The Wedding of" />
-            <TextView
+            <TextView android:id="@+id/eyebrow" style="@style/Eyebrow" />
+            <com.wedding.guestbook.ShimmerTextView
                 android:id="@+id/names"
                 style="@style/Title"
                 android:fontFamily="@font/serif_italic"
                 android:paddingStart="48dp"
                 android:paddingTop="12dp"
                 android:paddingEnd="48dp"
-                android:textSize="76sp" />
+                android:textSize="84sp" />
             <View
                 android:layout_width="120dp"
                 android:layout_height="1dp"
                 android:layout_margin="18dp"
                 android:background="@color/gold" />
             <TextView
+                android:id="@+id/subtitle"
                 style="@style/Wrap"
                 android:layout_marginBottom="28dp"
-                android:text="Abadikan pesan dan doa terbaikmu"
                 android:textSize="18sp" />
             <Button android:id="@+id/start" style="@style/Btn" android:text="MULAI" />
             <TextView
@@ -131,17 +137,32 @@
             android:text="SELESAI MEREKAM" />
     </FrameLayout>
 
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/thanks"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/frame"
+        android:background="@drawable/bg"
+        android:visibility="gone">
+
+        <com.wedding.guestbook.LuxuryView
+            android:id="@+id/thanksFx"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+    <LinearLayout
+                android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="48dp"
-        android:visibility="gone">
+        >
 
-        <TextView style="@style/Title" android:text="Terima Kasih" />
+        <com.wedding.guestbook.ShimmerTextView
+            style="@style/Title"
+            android:fontFamily="@font/serif_italic"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp"
+            android:text="Terima Kasih" />
         <TextView
             style="@style/Wrap"
             android:text="Pesan dan doamu sangat berarti bagi kami."
@@ -164,4 +185,5 @@
             android:textColor="@color/gold" />
         <Button android:id="@+id/restart" style="@style/Ghost" android:text="KEMBALI KE AWAL" />
     </LinearLayout>
+    </FrameLayout>
 </FrameLayout>

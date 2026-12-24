@@ -15,6 +15,7 @@ import android.provider.MediaStore
 import android.util.Range
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageView
@@ -28,7 +29,6 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.MediaStoreOutputOptions
-import androidx.camera.video.Quality
 import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
 import androidx.camera.video.Recording
@@ -40,9 +40,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private const val MAX_SECONDS = 60
-private const val THANKS_SECONDS = 15
-private const val MIN_FREE_BYTES = 800L * 1024 * 1024 // ruang untuk ±1 menit video 4K
+private const val BYTES_PER_SECOND = 8L * 1024 * 1024 // perkiraan atas untuk 4K
 
 class MainActivity : AppCompatActivity() {
 
@@ -50,6 +48,7 @@ class MainActivity : AppCompatActivity() {
 
     private var state = State.WELCOME
     private var stateSince = 0L
+    private val settings by lazy { Settings(this) }
     private val handler = Handler(Looper.getMainLooper())
     private var provider: ProcessCameraProvider? = null
     private var capture: VideoCapture<Recorder>? = null
@@ -88,6 +87,9 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         val (bride, groom) = coupleNames()
         findViewById<TextView>(R.id.names).text = "$bride\n&\n$groom"
+        findViewById<TextView>(R.id.eyebrow).text = settings.eyebrow
+        findViewById<TextView>(R.id.subtitle).text = settings.subtitle
+        if (state == State.WELCOME) enterWelcome()
         findViewById<ImageView>(R.id.logo).apply {
             val bitmap = BitmapFactory.decodeFile(logoFile().path)
             setImageBitmap(bitmap)
@@ -130,6 +132,20 @@ class MainActivity : AppCompatActivity() {
         result.stopPlayback()
         provider?.unbindAll()
         show(State.WELCOME)
+        enterWelcome()
+    }
+
+    private fun enterWelcome() {
+        findViewById<LuxuryView>(R.id.welcomeFx).play()
+        val content = findViewById<ViewGroup>(R.id.welcomeContent)
+        for (i in 0 until content.childCount) {
+            content.getChildAt(i).apply {
+                animate().cancel()
+                alpha = if (settings.effects) 0f else 1f
+                translationY = if (settings.effects) 40f else 0f
+                animate().alpha(1f).translationY(0f).setStartDelay(150L * i).setDuration(700).start()
+            }
+        }
     }
 
     private fun fail(message: String) {
@@ -144,7 +160,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun begin() {
-        if (StatFs(filesDir.path).availableBytes < MIN_FREE_BYTES) {
+        if (StatFs(filesDir.path).availableBytes < (settings.maxSeconds + 30) * BYTES_PER_SECOND) {
             fail("Ruang penyimpanan tablet hampir penuh. Mohon beri tahu panitia.")
             return
         }
@@ -167,7 +183,7 @@ class MainActivity : AppCompatActivity() {
             if (state != State.COUNTDOWN) return@addListener
             try {
                 bindCamera(future.get())
-                tick(3)
+                tick(settings.countdown)
             } catch (e: Exception) {
                 fail("Kamera tidak dapat dibuka. Tutup aplikasi kamera lain lalu coba lagi.")
             }
@@ -176,17 +192,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun bindCamera(cameraProvider: ProcessCameraProvider) {
         provider = cameraProvider
-        val selector = if (cameraProvider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA)) {
-            CameraSelector.DEFAULT_FRONT_CAMERA
-        } else {
-            CameraSelector.DEFAULT_BACK_CAMERA
+        val wanted = if (settings.backCamera) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
+        val selector = when {
+            cameraProvider.hasCamera(wanted) -> wanted
+            settings.backCamera -> CameraSelector.DEFAULT_FRONT_CAMERA
+            else -> CameraSelector.DEFAULT_BACK_CAMERA
         }
         val info = selector.filter(cameraProvider.availableCameraInfos).first()
-        val qualities = listOf(Quality.UHD, Quality.FHD, Quality.HD, Quality.SD)
-            .drop(if (prefs().getBoolean("fullHd", false)) 1 else 0)
+        val quality = (Settings.QUALITIES.find { it.first == settings.quality } ?: Settings.QUALITIES[0]).third
         val recorder = Recorder.Builder()
             .setQualitySelector(
-                QualitySelector.fromOrderedList(qualities, FallbackStrategy.higherQualityOrLowerThan(Quality.SD))
+                QualitySelector.from(quality, FallbackStrategy.lowerQualityOrHigherThan(quality))
             )
             .build()
 
@@ -194,9 +210,9 @@ class MainActivity : AppCompatActivity() {
         fun bind(tuned: Boolean) {
             val video = VideoCapture.Builder(recorder).apply {
                 if (tuned) {
-                    if (Recorder.getVideoCapabilities(info).isStabilizationSupported) setVideoStabilizationEnabled(true)
+                    if (settings.stabilization && Recorder.getVideoCapabilities(info).isStabilizationSupported) setVideoStabilizationEnabled(true)
                     val fps = Range(30, 30)
-                    if (fps in info.supportedFrameRateRanges) setTargetFrameRate(fps)
+                    if (settings.lock30fps && fps in info.supportedFrameRateRanges) setTargetFrameRate(fps)
                 }
                 setTargetRotation(preview.display.rotation)
             }.build()
@@ -224,7 +240,13 @@ class MainActivity : AppCompatActivity() {
             startRecording()
             return
         }
-        findViewById<TextView>(R.id.number).text = n.toString()
+        findViewById<TextView>(R.id.number).apply {
+            text = n.toString()
+            alpha = 0f
+            scaleX = 1.8f
+            scaleY = 1.8f
+            animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(500).start()
+        }
         handler.postDelayed({ tick(n - 1) }, 1000)
     }
 
@@ -255,7 +277,7 @@ class MainActivity : AppCompatActivity() {
                     is VideoRecordEvent.Status -> {
                         val seconds = event.recordingStats.recordedDurationNanos / 1_000_000_000
                         timer.text = "● REC  %02d:%02d".format(seconds / 60, seconds % 60)
-                        if (seconds >= MAX_SECONDS) stopRecording()
+                        if (seconds >= settings.maxSeconds) stopRecording()
                     }
                     is VideoRecordEvent.Finalize -> onFinalized(event)
                 }
@@ -281,6 +303,7 @@ class MainActivity : AppCompatActivity() {
         }
         provider?.unbindAll()
         show(State.THANKS)
+        findViewById<LuxuryView>(R.id.thanksFx).play(celebrate = true)
         saved.text = if (event.hasError()) "Video tersimpan sebagian. Mohon beri tahu panitia." else "✓ Video tersimpan"
         result.setMediaController(MediaController(this).apply { setAnchorView(result) })
         result.setVideoURI(uri)
@@ -289,11 +312,11 @@ class MainActivity : AppCompatActivity() {
         thanksTick(0)
     }
 
-    // Kembali otomatis setelah 15 detik; tidak menghitung selama tamu menonton videonya.
+    // Kembali otomatis; tidak menghitung selama tamu menonton videonya.
     private fun thanksTick(idle: Int) {
         if (state != State.THANKS) return
-        if (idle >= THANKS_SECONDS) return welcome()
-        findViewById<Button>(R.id.restart).text = "KEMBALI KE AWAL (${THANKS_SECONDS - idle})"
+        if (idle >= settings.thanksSeconds) return welcome()
+        findViewById<Button>(R.id.restart).text = "KEMBALI KE AWAL (${settings.thanksSeconds - idle})"
         handler.postDelayed({ thanksTick(if (result.isPlaying) 0 else idle + 1) }, 1000)
     }
 

@@ -12,7 +12,7 @@ import java.io.File
 
 const val VIDEO_DIR = "Movies/WeddingGuestbook"
 
-data class Video(val uri: Uri, val name: String, val size: Long, val durationMs: Long)
+data class Video(val uri: Uri, val name: String, val size: Long, val durationMs: Long, val addedMs: Long)
 
 fun Context.prefs() = getSharedPreferences("guestbook", Context.MODE_PRIVATE)
 fun Context.introFile() = File(filesDir, "intro.video")
@@ -26,6 +26,7 @@ fun Context.videos(): List<Video> {
     val cols = arrayOf(
         MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME,
         MediaStore.Video.Media.SIZE, MediaStore.Video.Media.DURATION,
+        MediaStore.Video.Media.DATE_ADDED,
     )
     val out = mutableListOf<Video>()
     contentResolver.query(
@@ -33,7 +34,7 @@ fun Context.videos(): List<Video> {
         "${MediaStore.Video.Media.DATE_ADDED} DESC",
     )?.use {
         while (it.moveToNext()) {
-            out += Video(ContentUris.withAppendedId(base, it.getLong(0)), it.getString(1), it.getLong(2), it.getLong(3))
+            out += Video(ContentUris.withAppendedId(base, it.getLong(0)), it.getString(1), it.getLong(2), it.getLong(3), it.getLong(4) * 1000)
         }
     }
     return out
