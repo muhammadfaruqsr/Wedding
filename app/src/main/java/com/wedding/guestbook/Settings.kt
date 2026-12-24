@@ -8,13 +8,13 @@ class Settings(context: Context) {
     private val prefs = context.prefs()
 
     var quality: String
-        get() = prefs.getString("quality", "UHD")!!
+        get() = prefs.getString("quality", "FHD")!!
         set(v) = put("quality", v)
     var backCamera: Boolean
         get() = prefs.getBoolean("backCamera", false)
         set(v) = put("backCamera", v)
     var stabilization: Boolean
-        get() = prefs.getBoolean("stabilization", true)
+        get() = prefs.getBoolean("stabilization", false)
         set(v) = put("stabilization", v)
     var lock30fps: Boolean
         get() = prefs.getBoolean("lock30fps", true)
