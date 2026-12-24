@@ -1,0 +1,54 @@
+<resources>
+    <color name="espresso">#160F0B</color>
+    <color name="gold">#C9A96A</color>
+    <color name="ivory">#F3EBDD</color>
+    <color name="error">#F0B3A2</color>
+
+    <style name="Theme.Guestbook" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@drawable/bg</item>
+        <item name="colorAccent">@color/gold</item>
+        <item name="android:textColorPrimary">@color/ivory</item>
+        <item name="android:textColorSecondary">#A99B86</item>
+        <item name="android:fontFamily">@font/sans</item>
+    </style>
+
+    <style name="Wrap">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center</item>
+    </style>
+    <style name="Eyebrow" parent="Wrap">
+        <item name="android:textColor">@color/gold</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0.4</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+    <style name="Title" parent="Wrap">
+        <item name="android:fontFamily">@font/serif</item>
+        <item name="android:textColor">@color/ivory</item>
+        <item name="android:textSize">64sp</item>
+    </style>
+    <style name="Btn">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">64dp</item>
+        <item name="android:minWidth">260dp</item>
+        <item name="android:paddingStart">36dp</item>
+        <item name="android:paddingEnd">36dp</item>
+        <item name="android:layout_margin">10dp</item>
+        <item name="android:background">@drawable/btn_gold</item>
+        <item name="android:textColor">@color/espresso</item>
+        <item name="android:fontFamily">@font/sans_bold</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0.2</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="Ghost" parent="Btn">
+        <item name="android:background">@drawable/btn_ghost</item>
+        <item name="android:textColor">@color/gold</item>
+    </style>
+    <style name="Section" parent="Title">
+        <item name="android:textSize">30sp</item>
+        <item name="android:layout_marginTop">36dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+</resources>
